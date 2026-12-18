@@ -1,6 +1,7 @@
 module CommandMap {
   use Message;
   use MultiTypeSymbolTable;
+  // use MultiTypeSymEntry;
   import ServerDaemon;
 
   use JSON;
@@ -19,8 +20,13 @@ module CommandMap {
   }
   private var f = akMsgSign;
 
+  // use CTypes;
+  // extern proc akMsgSignExtern(cmd: c_ptrConst(c_char), msgArgs: c_ptr(void), st: c_ptr(void), res: c_ptr(void));
+  // private var fExtern = akMsgSignExtern;
+
   var commandMap: map(string, f.type);        // cmd-name => function
   var moduleMap: map(string, (string, int));  // cmd-name => (module-name, line number)
+  // var externCommandMap: map(string,fExtern.type);
   use Set;
   var usedModules: set(string);
   const requiredModules = new set(string, ["GenSymIO", "MsgProcessing"]);
@@ -40,10 +46,23 @@ module CommandMap {
         moduleMap.add(cmd, (modName, line));
     }
   }
+  // proc registerFunction(cmd: string, fcf, modName: string = "", line: int = -1) {
+  //   if externCommandMap.contains(cmd) {
+  //     writef("Warning: Command '%s' already registered. Ignoring registration from [%s:%d]", cmd, modName, line);
+  //   } else {
+  //     externCommandMap.add(cmd, fcf);
+
+  //     if modName != "" then
+  //       moduleMap.add(cmd, (modName, line));
+  //   }
+  // }
 
   /* Support for asynchronous checkpointing. */
   proc emptyStartAsyncCheckpointDaemon(sd: borrowed ServerDaemon.DefaultServerDaemon) {
-    return false;
+    // return false;
+    // TODO: prevent pruning of DefaultServerDaemon
+    // BUG: we should not prune types referenced in functions!!!
+    return sd.serverToken == "" && sd.serverToken != "";
   }
   var funStartAsyncCheckpointDaemon = emptyStartAsyncCheckpointDaemon;
 
@@ -89,7 +108,17 @@ module CommandMap {
         if !requiredModules.contains(m) then usedModules.add(m);
       }
       return commandMap[cmd](cmd, msgArgs, st);
-    } else {
+    }
+    //  else if externCommandMap.contains(cmd) {
+    //   if moduleMap.contains(cmd) {
+    //     var m = moduleMap[cmd][0];
+    //     if !requiredModules.contains(m) then usedModules.add(m);
+    //   }
+    //   var res: MsgTuple;
+    //   externCommandMap[cmd](cmd.c_str(), c_ptrTo(msgArgs), c_ptrTo(st), c_ptrTo(res));
+    //   return res;
+    // } 
+    else {
       return MsgTuple.error("Unrecognized command: %s".format(cmd));
     }
   }

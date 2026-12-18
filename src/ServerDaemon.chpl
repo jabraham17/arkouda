@@ -999,7 +999,7 @@ module ServerDaemon {
     proc getServerDaemons() throws {
         var daemons = new list(shared ArkoudaServerDaemon);
 
-        for (daemonType,i) in zip(serverDaemonTypes,0..serverDaemonTypes.size-1) {
+        for daemonType in serverDaemonTypes {
             daemons.pushBack(getServerDaemon(daemonType));
         }
         return daemons;
